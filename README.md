@@ -101,47 +101,16 @@ Scraped/public sources can change or block automated traffic. Official APIs are 
 ## Requirements
 
 - Python 3.10+
-- Node.js 20+ for the Cloudflare Worker version
+- Node.js 22 and Bun 1.3.14 for the Cloudflare Worker version
 - eBay developer credentials for reliable eBay results
 - Optional: SerpApi key for broad Google Shopping coverage
 - Optional: Cloudflare account for remote hosting
 
-## Use The Hosted MCP Server
+## Choose a server
 
-You can use the public hosted MCP server without cloning this repo:
+Run the Python server locally over stdio or use the TypeScript Worker over Streamable HTTP. For the Worker, follow [local setup and deployment](#cloudflare-worker-deployment). The HTTP examples below use the local development server. A remote client needs the URL of a deployment you control.
 
-```text
-https://shopping-deals-mcp.jonathang132298.workers.dev/mcp
-```
-
-Add it to Codex:
-
-```bash
-codex mcp add shopping-deals-remote --url https://shopping-deals-mcp.jonathang132298.workers.dev/mcp
-codex mcp get shopping-deals-remote
-```
-
-Use it from any MCP client that supports Streamable HTTP:
-
-```json
-{
-  "mcpServers": {
-    "shopping-deals": {
-      "url": "https://shopping-deals-mcp.jonathang132298.workers.dev/mcp"
-    }
-  }
-}
-```
-
-Health and source status:
-
-```text
-https://shopping-deals-mcp.jonathang132298.workers.dev/health
-```
-
-The hosted Worker uses the maintainer's configured API keys and public marketplace parsers. If you want to use your own eBay, SerpApi, or Cloudflare account, follow the local setup or deployment steps below.
-
-The hosted Worker exposes the reseller and vehicle research tools. Stateful business tools require the Worker's `RESALE_KV` binding; if a deployment has no KV binding, stateless tools such as `find_arbitrage_opportunities`, `find_vehicle_arbitrage_opportunities`, `calculate_resale_profit`, `calculate_vehicle_flip_profit`, `get_ebay_sold_comps`, `decode_vin`, and listing-draft tools still work, while lead/inventory tools return a clear persistence configuration error.
+The Worker exposes reseller and vehicle research tools. Stateful business tools require the Worker's `RESALE_KV` binding; if a deployment has no KV binding, stateless tools such as `find_arbitrage_opportunities`, `find_vehicle_arbitrage_opportunities`, `calculate_resale_profit`, `calculate_vehicle_flip_profit`, `get_ebay_sold_comps`, `decode_vin`, and listing-draft tools still work, while lead/inventory tools return a clear persistence configuration error.
 
 ## Quick Start: Local MCP Server
 
@@ -203,10 +172,10 @@ Local stdio server:
 codex mcp add shopping-deals -- /absolute/path/to/shopping-deals-mcp-server/.venv/bin/shopping-deals-mcp --transport stdio
 ```
 
-Remote Streamable HTTP server:
+Local Worker over Streamable HTTP, after starting the development server:
 
 ```bash
-codex mcp add shopping-deals-remote --url https://shopping-deals-mcp.jonathang132298.workers.dev/mcp
+codex mcp add shopping-deals-remote --url http://127.0.0.1:8787/mcp
 ```
 
 Verify:
@@ -230,10 +199,10 @@ Use the local stdio command:
 }
 ```
 
-Or use a remote Streamable HTTP endpoint:
+Or point a Streamable HTTP client at the local Worker:
 
 ```text
-https://shopping-deals-mcp.jonathang132298.workers.dev/mcp
+http://127.0.0.1:8787/mcp
 ```
 
 ## Cloudflare Worker Deployment
@@ -243,13 +212,13 @@ This repo includes a TypeScript Worker implementation for remote MCP clients.
 Install dependencies:
 
 ```bash
-npm install
-cp .env .dev.vars
-npm run typecheck
-npm run dev -- --port 8787
+bun install --frozen-lockfile
+bun run typecheck
+bun run test
+bun run dev --local --port 8787
 ```
 
-Test locally:
+The entity-decoding test runs offline. Marketplace tools may call external services and require separate configuration. Keep any local Worker credentials in an untracked `.dev.vars` file. Check the local server at these URLs.
 
 ```text
 http://127.0.0.1:8787/health
@@ -295,7 +264,7 @@ Add the returned namespace ID to `wrangler.jsonc`:
 Deploy:
 
 ```bash
-npm run deploy
+bun run deploy
 ```
 
 Your remote MCP endpoint will be:
@@ -642,8 +611,9 @@ ruff check .
 Worker checks:
 
 ```bash
-npm install
-npm run typecheck
+bun install --frozen-lockfile
+bun run typecheck
+bun run test
 ```
 
 ## License
